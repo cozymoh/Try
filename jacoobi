@@ -1,0 +1,40 @@
+%% 6. Jacobi Iteration Method
+
+A = [4 -1 0; -1 4 -1; 0 -1 4];
+b = [15; 10; 10];
+
+D = diag(diag(A));
+R = A - D;
+
+T = -D\R;
+c = D\b;
+
+rho = max(abs(eig(T)));
+
+disp('Spectral Radius:');
+disp(rho);
+
+x = [0; 0; 0];
+
+tol = 1e-8;
+max_iter = 100;
+
+for k = 1:max_iter
+
+    x_new = T*x + c;
+
+    err = norm(x_new-x,inf);
+
+    if err < tol
+        break;
+    end
+
+    x = x_new;
+
+end
+
+disp('Approximate Solution:');
+disp(x_new);
+
+disp('Number of Iterations:');
+disp(k);
