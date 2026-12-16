@@ -1,0 +1,476 @@
+Numerical Analysis – MATLAB
+Concepts, Questions, and Code
+A reference sheet covering matrix operations, matrix inversion, LU decomposition, and iterative methods. Each
+item contains a concept/question followed by MATLAB code.
+1. Matrices in MATLAB
+1.1 Creating a matrix
+Concept / Question: How do you create a matrix in MATLAB? Commas or spaces separate columns; semicolons
+separate rows.
+A = [1 2 3; 4 5 6; 7 8 9];
+1.2 Matrix dimensions
+Concept / Question: How do you find the number of rows and columns of a matrix?
+[m,n] = size(A);
+rows = size(A,1);
+cols = size(A,2);
+1.3 Common matrix types
+Concept / Question: How do you create zero, one, identity, and diagonal matrices?
+Z = zeros(3,4);
+O = ones(3,4);
+I = eye(3);
+D = diag([2 4 6]);
+1.4 Extracting the diagonal
+Concept / Question: How do you extract the diagonal elements of a matrix?
+d = diag(A);
+1.5 Displaying results
+Concept / Question: How do you display a matrix or a value?
+disp(A);
+disp('The result is:');
+disp(x);
+1.6 Matrix addition and subtraction
+Concept / Question: How do you add or subtract two matrices of the same dimensions?
+A = [1 2; 3 4];
+B = [5 6; 7 8];
+C = A + B;
+D = A - B;
+1.7 Matrix multiplication
+Concept / Question: How do you multiply matrices? The number of columns in the first matrix must equal the
+number of rows in the second.
+A = [1 2; 3 4];
+B = [5 6; 7 8];
+C = A * B;
+Page 1
+Numerical Analysis – MATLAB Reference
+1.8 Element-by-element multiplication
+Concept / Question: How do you multiply corresponding elements of two same-sized matrices?
+C = A .* B;
+1.9 Matrix division
+Concept / Question: How do you solve a matrix right-division expression or a linear system?
+X = A / B;
+% Solve A*x = b:
+x = A \ b;
+1.10 Transpose
+Concept / Question: How do you transpose a matrix?
+B = A.';
+% For complex matrices, A' is the conjugate transpose.
+1.11 Determinant
+Concept / Question: How do you calculate the determinant of a square matrix?
+d = det(A);
+1.12 Inverse using MATLAB
+Concept / Question: How do you calculate the inverse of a nonsingular square matrix?
+A_inv = inv(A);
+% Verify:
+result = A * A_inv;
+2. Gauss–Jordan Matrix Inversion
+2.1 Manual inverse using Gauss–Jordan elimination
+Concept / Question: How can you calculate the inverse of a square matrix without using inv()?
+function A_inv = MyInverse(A)
+[n,m] = size(A);
+if n ~= m
+    error('Matrix must be square');
+end
+Aug = [A eye(n)];
+for k = 1:n
+    [~,p] = max(abs(Aug(k:n,k)));
+    p = p + k - 1;
+    if abs(Aug(p,k)) < 1e-12
+        error('Matrix is singular');
+    end
+    Aug([k p],:) = Aug([p k],:);
+    Aug(k,:) = Aug(k,:) / Aug(k,k);
+    for i = 1:n
+        if i ~= k
+            Aug(i,:) = Aug(i,:) - Aug(i,k) * Aug(k,:);
+        end
+    end
+end
+A_inv = Aug(:,n+1:2*n);
+end
+Page 2
+Numerical Analysis – MATLAB Reference
+2.2 Check the calculated inverse
+Concept / Question: How do you verify that the calculated inverse is correct?
+A_inv = MyInverse(A);
+check = A * A_inv;
+disp(check);       % Should be approximately the identity matrix
+disp(norm(check-eye(size(A)), 'inf'));
+3. LU Decomposition
+3.1 LU decomposition concept
+Concept / Question: How is a matrix represented using LU decomposition?
+A = L * U;
+% L: lower triangular matrix
+% U: upper triangular matrix
+3.2 Doolittle LU decomposition
+Concept / Question: How do you decompose A into L and U using the Doolittle method (without pivoting)?
+function [L,U] = MyLU(A)
+[n,m] = size(A);
+if n ~= m
+    error('Matrix must be square');
+end
+L = eye(n);
+U = A;
+for k = 1:n-1
+    if abs(U(k,k)) < 1e-12
+        error('Zero pivot: pivoting is required');
+    end
+    for i = k+1:n
+        L(i,k) = U(i,k) / U(k,k);
+        U(i,k:n) = U(i,k:n) - L(i,k) * U(k,k:n);
+    end
+end
+end
+3.3 Forward substitution
+Concept / Question: How do you solve L*y = b when L is lower triangular?
+function y = ForwardSub(L,b)
+n = length(b);
+y = zeros(n,1);
+for i = 1:n
+    y(i) = (b(i) - L(i,1:i-1) * y(1:i-1)) / L(i,i);
+end
+end
+3.4 Backward substitution
+Concept / Question: How do you solve U*x = y when U is upper triangular?
+function x = BackwardSub(U,y)
+n = length(y);
+x = zeros(n,1);
+for i = n:-1:1
+    x(i) = (y(i) - U(i,i+1:n) * x(i+1:n)) / U(i,i);
+end
+end
+Page 3
+Numerical Analysis – MATLAB Reference
+3.5 Solve Ax = b using LU
+Concept / Question: How do you solve a linear system after finding L and U?
+[L,U] = MyLU(A);
+y = ForwardSub(L,b);
+x = BackwardSub(U,y);
+% Verify:
+disp(A*x - b);
+3.6 LU decomposition with partial pivoting
+Concept / Question: How do you use partial pivoting and record row swaps with P, so that P*A = L*U?
+function [P,L,U] = MyLUP(A)
+[n,m] = size(A);
+if n ~= m
+    error('Matrix must be square');
+end
+P = eye(n);
+L = eye(n);
+U = A;
+for k = 1:n-1
+    [~,p] = max(abs(U(k:n,k)));
+    p = p + k - 1;
+    U([k p],:) = U([p k],:);
+    P([k p],:) = P([p k],:);
+    if k > 1
+        L([k p],1:k-1) = L([p k],1:k-1);
+    end
+    if abs(U(k,k)) < 1e-12
+        error('Matrix is singular');
+    end
+    for i = k+1:n
+        L(i,k) = U(i,k) / U(k,k);
+        U(i,k:n) = U(i,k:n) - L(i,k) * U(k,k:n);
+    end
+end
+end
+3.7 Solve Ax = b using LUP
+Concept / Question: How do you solve a linear system when partial pivoting is used?
+[P,L,U] = MyLUP(A);
+y = ForwardSub(L,P*b);
+x = BackwardSub(U,y);
+% Verify:
+disp(P*A - L*U);
+disp(A*x - b);
+4. Iterative Methods
+4.1 Direct versus iterative methods
+Concept / Question: What is the general form of a stationary iterative method?
+x_new = T*x_old + c;
+4.2 Splitting the matrix
+Concept / Question: How do you split A into its diagonal matrix D and remaining matrix R, where A = D + R?
+D = diag(diag(A));
+R = A - D;
+Page 4
+Numerical Analysis – MATLAB Reference
+4.3 Constructing the iteration
+Concept / Question: How do you obtain T and c from A = D + R and Ax = b?
+T = -D \ R;
+c = D \ b;
+% Iteration:
+x_new = T*x_old + c;
+4.4 Spectral radius
+Concept / Question: How do you calculate the eigenvalues and spectral radius of T?
+lambda = eig(T);
+rho = max(abs(lambda));
+if rho < 1
+    disp('The iteration converges');
+else
+    disp('Convergence is not guaranteed');
+end
+4.5 Matrix norm
+Concept / Question: How do you calculate the infinity norm of a matrix or vector?
+matrix_norm = norm(A,inf);
+vector_norm = norm(x,inf);
+4.6 Jacobi iteration
+Concept / Question: How do you solve Ax = b using Jacobi iteration with a tolerance and maximum number of
+iterations?
+A = [4 -1 0; -1 4 -1; 0 -1 4];
+b = [15; 10; 10];
+D = diag(diag(A));
+R = A - D;
+T = -D \ R;
+c = D \ b;
+x = zeros(length(b),1);
+tol = 1e-8;
+max_iter = 100;
+for k = 1:max_iter
+    x_new = T*x + c;
+    err = norm(x_new-x,inf);
+    if err < tol
+        break;
+    end
+    x = x_new;
+end
+disp('Approximate solution:');
+disp(x_new);
+disp('Number of iterations:');
+disp(k);
+% Compare with MATLAB direct solution:
+disp(A\b);
+4.7 Stopping criterion
+Concept / Question: How do you stop an iterative method when two successive approximations are sufficiently
+close?
+err = norm(x_new - x,inf);
+if err < tol
+    break;
+end
+Page 5
+Numerical Analysis – MATLAB Reference
+4.8 Maximum iteration limit
+Concept / Question: How do you prevent an iterative method from running indefinitely?
+max_iter = 100;
+for k = 1:max_iter
+    % Calculate the next approximation
+end
+4.9 Complete Jacobi function
+Concept / Question: How do you place Jacobi iteration inside a reusable MATLAB function?
+function [x,k] = Jacobi(A,b,x,tol,max_iter)
+D = diag(diag(A));
+R = A - D;
+T = -D \ R;
+c = D \ b;
+for k = 1:max_iter
+    x_new = T*x + c;
+    err = norm(x_new-x,inf);
+    if err < tol
+        x = x_new;
+        return;
+    end
+    x = x_new;
+end
+end
+% Example call:
+A = [4 -1 0; -1 4 -1; 0 -1 4];
+b = [15; 10; 10];
+x0 = zeros(3,1);
+[x,k] = Jacobi(A,b,x0,1e-8,100);
+disp(x);
+disp(k);
+5. Important MATLAB Commands
+5.1 Common commands
+Concept / Question: Which MATLAB commands are commonly used in these topics?
+size(A)          % Matrix dimensions
+length(b)        % Number of elements
+diag(A)          % Extract diagonal
+diag(v)          % Create diagonal matrix from vector
+eye(n)           % Identity matrix
+zeros(n,m)       % Zero matrix
+ones(n,m)        % Matrix of ones
+det(A)           % Determinant
+inv(A)           % Inverse
+eig(A)           % Eigenvalues
+max(v)           % Maximum value
+abs(v)           % Absolute values
+norm(v,inf)      % Infinity norm
+disp(x)          % Display
+break            % Exit a loop
+A\b              % Solve A*x = b
+Page 6
+
+1. Matrix Multiplication
+Save as: MatrixMultiplication.m
+A = [1 2; 3 4];
+B = [5 6; 7 8];
+
+[m,n] = size(A);
+[p,q] = size(B);
+
+if n == p
+    C = A * B;
+    disp('Result:');
+    disp(C);
+else
+    disp('Matrix multiplication is not possible');
+end
+Output:
+19    22
+43    50
+2. Jacobi Iteration Method
+Save as: Jacobi.m
+
+This follows the lecture's matrix splitting method:
+- A = D + R
+- T = -D⁻¹R
+- c = D⁻¹b
+- x(k) = T × x(k-1) + c
+A = [4 -1 0; -1 4 -1; 0 -1 4];
+b = [15; 10; 10];
+
+D = diag(diag(A));
+R = A - D;
+
+T = -D\R;
+c = D\b;
+
+rho = max(abs(eig(T)));
+disp('Spectral radius:');
+disp(rho);
+
+x = [0; 0; 0];
+
+tol = 1e-8;
+max_iter = 100;
+
+for k = 1:max_iter
+    x_new = T*x + c;
+
+    error = norm(x_new-x,inf);
+
+    if error < tol
+        break;
+    end
+
+    x = x_new;
+end
+
+disp('Approximate solution:');
+disp(x_new);
+
+disp('Number of iterations:');
+disp(k);
+
+disp('Exact solution using backslash:');
+disp(A\b);
+Expected approximate output:
+Approximate solution:
+    4.9107
+    4.6429
+    3.6607
+
+Number of iterations:
+    21
+
+Gaussian Elimination Method
+Purpose: Solve a system of linear equations using Gaussian elimination (forward elimination + backward substitution).
+
+Save as: GaussElimination.m
+
+This version uses partial pivoting for numerical stability.
+A = [4 -1 0; -1 4 -1; 0 -1 4];
+b = [15; 10; 10];
+
+n = length(b);
+
+Aug = [A b];
+
+% Forward elimination
+for k = 1:n-1
+
+    [~,p] = max(abs(Aug(k:n,k)));
+    p = p + k - 1;
+
+    Aug([k p],:) = Aug([p k],:);
+
+    if abs(Aug(k,k)) < 1e-12
+        error('Matrix is singular');
+    end
+
+    for i = k+1:n
+        m = Aug(i,k)/Aug(k,k);
+        Aug(i,k:n+1) = Aug(i,k:n+1) - m*Aug(k,k:n+1);
+    end
+end
+
+if abs(Aug(n,n)) < 1e-12
+    error('Matrix is singular');
+end
+
+% Backward substitution
+x = zeros(n,1);
+
+for i = n:-1:1
+    x(i) = (Aug(i,n+1) - Aug(i,i+1:n)*x(i+1:n))/Aug(i,i);
+end
+
+disp('Solution:');
+disp(x);
+Expected output
+Solution:
+
+    4.9107
+    4.6429
+    3.6607
+Main steps
+1. Create the augmented matrix [A b].
+2. Perform forward elimination to make the matrix upper triangular.
+3. Use backward substitution to calculate the unknowns.
+4. Display the solution.
+Note: This is Gaussian elimination, not Gauss-Jordan elimination. Gaussian elimination uses backward substitution after forward elimination.
+lecture method
+Here is Gaussian Elimination using the lecture method: augmented matrix, row operations, forward elimination, then backward substitution.
+Gaussian Elimination
+Save as: GaussElimination.m
+A = [2 1; 1 3];
+b = [5; 6];
+
+n = length(b);
+
+Aug = [A b];
+
+% Forward Elimination
+for k = 1:n-1
+    for i = k+1:n
+        m = Aug(i,k)/Aug(k,k);
+        Aug(i,:) = Aug(i,:) - m*Aug(k,:);
+    end
+end
+
+disp('Upper triangular matrix:');
+disp(Aug);
+
+% Backward Substitution
+x = zeros(n,1);
+
+for i = n:-1:1
+    x(i) = (Aug(i,n+1) - Aug(i,i+1:n)*x(i+1:n))/Aug(i,i);
+end
+
+disp('Solution:');
+disp(x);
+Expected output
+Upper triangular matrix:
+
+     2     1     5
+     0    2.5   3.5
+
+Solution:
+
+    1.8
+    1.4
+Lecture method sequence
+1. Form the augmented matrix [A b].
+2. Apply row operations to eliminate elements below the main diagonal.
+3. Obtain an upper triangular matrix.
+4. Apply backward substitution.
+5. Find the unknowns.
+This version follows the lecture's basic elimination approach without adding partial pivoting or other algorithms.
+
+Numerical Analysis – MATLAB Reference
